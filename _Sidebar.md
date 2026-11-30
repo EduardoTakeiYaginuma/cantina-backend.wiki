@@ -5,3 +5,5 @@
 - [Autenticação e conceitos](Autenticacao-e-conceitos)
 - [Referência da API](Referencia-da-API)
 - [Arquitetura](Arquitetura)
+- [Diagrama de classes](Diagrama-de-classes)
+- [Versões](Versoes)

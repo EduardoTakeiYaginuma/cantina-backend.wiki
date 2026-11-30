@@ -14,8 +14,10 @@ API do sistema de cantina com saldo pré-pago para eventos (acampamentos, tempor
 
 - [Instalação e execução](Instalacao-e-execucao): rodar local e com Docker, variáveis de ambiente, banco de demonstração.
 - [Autenticação e conceitos](Autenticacao-e-conceitos): token, expiração por ociosidade, evento ativo, semanas, tipos de cliente, produto ativo/inativo, observação na venda.
-- [Referência da API](Referencia-da-API): os **164** endpoints por área, com permissão, parâmetros e resposta.
+- [Referência da API](Referencia-da-API): os **170** endpoints por área, com permissão, parâmetros e resposta.
 - [Arquitetura](Arquitetura): estrutura de pastas e como funciona por dentro.
+- [Diagrama de classes](Diagrama-de-classes): as 27 classes, os casos de uso e a comunicação entre as partes.
+- [Versões](Versoes): o que entrou em cada fase do sistema.
 
 ## Em uma frase por área
 

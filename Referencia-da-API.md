@@ -1,10 +1,10 @@
 # Referência da API
 
-> Gerada a partir do código (rotas registradas no FastAPI e `/openapi.json`) em 14/11/2026. **164 operações** (método + caminho): 161 em `/api/v1` e 3 na raiz. A documentação interativa do próprio backend fica em `http://<servidor>:8000/docs` (Swagger) e `/redoc`. Para autenticação e conceitos, veja [Autenticação e conceitos](Autenticacao-e-conceitos).
+> Gerada a partir do código (rotas registradas no FastAPI e `/openapi.json`) em 29/11/2026. **170 operações** (método + caminho): 167 em `/api/v1` e 3 na raiz. A documentação interativa do próprio backend fica em `http://<servidor>:8000/docs` (Swagger) e `/redoc`. Para autenticação e conceitos, veja [Autenticação e conceitos](Autenticacao-e-conceitos).
 
 ## Sumário
 
-- [Autenticação e usuários](#autenticação-e-usuários) — 12
+- [Autenticação e usuários](#autenticação-e-usuários) — 16
 - [Clientes](#clientes) — 19
 - [Produtos, estoque, reabastecimento e baixas](#produtos-estoque-reabastecimento-e-baixas) — 26
 - [Produtos com sabores](#produtos-com-sabores) — 3
@@ -12,7 +12,7 @@
 - [Vendas avulsas](#vendas-avulsas) — 4
 - [Dashboard](#dashboard) — 8
 - [Analytics](#analytics) — 11
-- [Relatórios do evento](#relatórios-do-evento) — 16
+- [Relatórios do evento](#relatórios-do-evento) — 18
 - [Relatórios de vendas (arquivo)](#relatórios-de-vendas-arquivo) — 2
 - [Exportações](#exportações) — 2
 - [Auditoria](#auditoria) — 14
@@ -35,10 +35,14 @@ Login, usuário logado e gestão de perfis (aba **Configurações > Perfis**).
 | `POST` | `/api/v1/auth/token` | **Público** | Formulário: `username`\*, `password`\* | `Token` | Login. Recebe `username` e `password` como formulário (`application/x-www-form-urlencoded`), cria uma sessão no servidor e devolve o token JWT. 401 se usuário/senha errados, 400 se o usuário está desativado, 403 se o perfil pertence a um evento que não é o ativo. |
 | `GET` | `/api/v1/auth/me` | Logado | — | `SystemUserResponse` | Dados do usuário logado. É a chamada que o front usa para validar o token ao abrir a página. |
 | `PUT` | `/api/v1/auth/me/password` | Logado | Corpo JSON: `PasswordChange` | `SystemUserResponse` | Troca a própria senha (exige a senha atual). |
+| `PUT` | `/api/v1/auth/me/tutorial` | Logado | Corpo JSON: `TutorialStatusUpdate` | `SystemUserResponse` | Grava se o usuário logado já viu o tutorial de primeiro acesso. `pendente` limpa o campo (`tutorial_status` volta a `null`) e o tutorial abre sozinho no próximo acesso. |
 | `GET` | `/api/v1/auth/users` | Logado | — | lista de `SystemUserResponse` | Lista os usuários visíveis no evento ativo (os do evento + os globais). |
+| `GET` | `/api/v1/auth/users/username-check` | Admin | Query: `username`\* (texto) | `UsernameCheckResponse` | Antes de criar um perfil, diz se o nome está `livre`, `duplicado` (ativo neste evento ou global) ou `existe` (conta de outro evento ou desativada, com os dados dela e uma sugestão de nome livre). |
+| `POST` | `/api/v1/auth/users/{user_id}/religar` | Admin | Corpo JSON: `RelinkRequest` | `SystemUserResponse` | Religa ao evento ativo, e reativa, um perfil que já existe. A senha só muda se `new_password` for enviada. Perfil global continua global. 400 se for o próprio perfil ou se não houver evento ativo. |
 | `DELETE` | `/api/v1/auth/users/{user_id}` | Admin | — | `{message}` | **Desativa** o usuário (soft delete: `is_active=false`). Não apaga o registro. Não é possível desativar a si mesmo. |
 | `PUT` | `/api/v1/auth/users/{user_id}/activate` | Admin | — | `{message}` | Reativa um usuário desativado. |
 | `PUT` | `/api/v1/auth/users/{user_id}/role` | Admin | Corpo JSON: `RoleChange` | JSON | Muda o papel (`admin` ou `operador`). Não é possível mudar o próprio papel. |
+| `PUT` | `/api/v1/auth/users/{user_id}/nome` | Admin | Corpo JSON: `NomeCompletoChange` | `SystemUserResponse` | Define o nome completo de um perfil (vazio apaga). Grava auditoria. |
 | `PUT` | `/api/v1/auth/users/{user_id}/global` | Admin | Corpo JSON: `GlobalChange` | JSON | Torna o perfil global (todos os eventos) ou o prende ao evento ativo. Não é possível tirar o acesso global do próprio perfil. |
 | `PUT` | `/api/v1/auth/users/{user_id}/password` | Admin | Corpo JSON: `AdminPasswordChange` | `{message}` | Admin define uma nova senha para outro usuário. |
 | `GET` | `/api/v1/auth/users/{user_id}/history` | Admin | Query: `limit` (int, padrão 50) | JSON | Histórico de auditoria do usuário (criação, ativação/desativação, troca de papel e de senha). |
@@ -185,6 +189,8 @@ Tela **Relatórios**. Todas aceitam `evento_id` (vazio = evento ativo), então s
 | `GET` | `/api/v1/relatorios/evento/excel` | Logado | Query: `evento_id` (int) | arquivo .xlsx | Balanço do evento em Excel. |
 | `GET` | `/api/v1/relatorios/clientes` | Logado | Query: `evento_id` (int) | JSON | Lista de clientes do evento com saldo, total creditado e total gasto. |
 | `GET` | `/api/v1/relatorios/clientes/pdf` | Logado | Query: `evento_id` (int), `ids` (texto) | arquivo .pdf | PDF com o extrato de vários clientes (`ids` separados por vírgula; vazio = todos). |
+| `GET` | `/api/v1/relatorios/clientes/saldos/pdf` | Logado | Query: `filtro`\* (positivo/negativo), `evento_id` (int) | arquivo .pdf | Clientes que ainda têm saldo (`positivo`) ou que estão devendo (`negativo`), em PDF. |
+| `GET` | `/api/v1/relatorios/clientes/saldos/excel` | Logado | Query: `filtro`\* (positivo/negativo), `evento_id` (int) | arquivo .xlsx | Clientes que ainda têm saldo (`positivo`) ou que estão devendo (`negativo`), em Excel. |
 | `GET` | `/api/v1/relatorios/cliente/{customer_id}` | Logado | Query: `evento_id` (int), `data_ini` (texto), `data_fim` (texto), `tipos` (texto), `incluir_itens` (bool, padrão true) | JSON | Extrato do cliente: créditos, débitos, compras (com itens se `incluir_itens`), filtrável por período e tipo de lançamento. |
 | `GET` | `/api/v1/relatorios/cliente/{customer_id}/pdf` | Logado | Query: `evento_id` (int), `data_ini` (texto), `data_fim` (texto), `tipos` (texto), `incluir_itens` (bool, padrão true) | arquivo .pdf | Extrato do cliente em PDF. |
 | `GET` | `/api/v1/relatorios/produtos` | Logado | Query: `evento_id` (int) | JSON | Produtos do evento com vendidos, faturamento, estoque, reposições e baixas. |
@@ -357,6 +363,7 @@ Campos com `*` são obrigatórios. `?` indica que aceita vazio (`null`).
 - **`EventRoomCreate`**: `room_name*` (texto), `semana` (int), `display_order` (int?), `is_active` (bool)
 - **`EventRoomResponse`**: `id*` (int), `event_config_id*` (int), `room_name*` (texto), `semana*` (int), `display_order*` (int), `is_active*` (bool), `created_by_id` (int?), `created_at*` (data-hora)
 - **`EventRoomUpdate`**: `room_name` (texto?), `semana` (int?), `display_order` (int?), `is_active` (bool?)
+- **`ExistingAccount`**: `id*` (int), `username*` (texto), `nome_completo` (texto?), `role*` (admin/operador), `is_active*` (bool), `is_global*` (bool), `no_evento_atual*` (bool), `eventos` (lista de texto)
 - **`FinancialOverview`**: `total_revenue*` (núm), `total_sales*` (int), `average_ticket*` (núm), `period_from` (data?), `period_to*` (data)
 - **`GlobalChange`**: `is_global*` (bool)
 - **`GuestSaleCancellation`**: `reason*` (texto)
@@ -369,6 +376,7 @@ Campos com `*` são obrigatórios. `?` indica que aceita vazio (`null`).
 - **`LowStockProduto`**: `id*` (int), `nome*` (texto), `estoque*` (int), `estoque_minimo*` (int), `valor*` (núm)
 - **`NetworkSettings`**: `hostname*` (texto), `url*` (texto), `port*` (int), `ip_url` (texto?), `addresses` (lista de texto), `active*` (bool), `error` (texto?)
 - **`NetworkSettingsUpdate`**: `hostname*` (texto)
+- **`NomeCompletoChange`**: `nome_completo` (texto?)
 - **`OperatorStats`**: `user_id*` (int), `username*` (texto), `role*` (texto), `num_sales*` (int), `total_revenue*` (núm), `average_ticket*` (núm)
 - **`PasswordChange`**: `old_password*` (texto), `new_password*` (texto)
 - **`PixConfig`**: `tipo_chave*` (cpf/cnpj/telefone/email/aleatoria), `chave*` (texto), `nome*` (texto), `cidade*` (texto)
@@ -386,6 +394,7 @@ Campos com `*` são obrigatórios. `?` indica que aceita vazio (`null`).
 - **`RecentActivityItem`**: `entity_type*` (texto), `entity_id*` (int), `entity_name*` (texto), `action*` (texto), `created_at*` (data-hora), `created_by*` (texto), `description*` (texto)
 - **`RecentActivityResponse`**: `total_actions*` (int), `recent_activity*` (lista de RecentActivityItem)
 - **`RecentSale`**: `id*` (int), `customer_nome*` (texto), `customer_nickname*` (texto), `customer_tipo*` (texto), `produtos*` (texto), `total_items*` (int), `total_amount*` (núm), `created_at*` (data-hora), `created_by_username` (texto?)
+- **`RelinkRequest`**: `new_password` (texto?), `nome_completo` (texto?)
 - **`RestockCreate`**: `quantity*` (int)
 - **`RestockHistoryResponse`**: `produto_id*` (int), `produto_nome*` (texto), `estoque_atual*` (int), `estoque_minimo*` (int), `historico_reabastecimento*` (lista de RestockItemResponse)
 - **`RestockItemResponse`**: `id*` (int), `produto_id*` (int), `quantity*` (int), `created_by_id*` (int), `created_at*` (data-hora)
@@ -398,14 +407,16 @@ Campos com `*` são obrigatórios. `?` indica que aceita vazio (`null`).
 - **`SaleItemResponse`**: `id*` (int), `sale_id*` (int), `produto_id*` (int), `quantity*` (int), `unit_price*` (núm), `total_price*` (núm), `produto_nome` (texto?)
 - **`SaleResponse`**: `id*` (int), `customer_id*` (int), `created_by_id*` (int), `total_amount*` (núm), `created_at*` (data-hora), `items*` (lista de SaleItemResponse), `is_cancelled` (bool), `cancelled_at` (data-hora?), `cancelled_by_id` (int?), `cancellation_reason` (texto?), `observacao` (texto?), `customer_nome` (texto?), `customer_nickname` (texto?), `created_by_username` (texto?), `cancelled_by_username` (texto?)
 - **`SystemUserAuditLogResponse`**: `action*` (create/update/delete/activate/deactivate/price_change/restock/balance_credit/balance_debit/sale/password_change), `created_at*` (data-hora), `old_values` (objeto?), `new_values` (objeto?), `description` (texto?), `id*` (int), `user_id*` (int), `created_by_id*` (int), `created_by_username` (texto?)
-- **`SystemUserCreate`**: `username*` (texto), `password*` (texto), `role` (admin/operador?), `is_global` (bool)
-- **`SystemUserResponse`**: `username*` (texto), `id*` (int), `role*` (admin/operador), `is_active*` (bool), `created_at*` (data-hora), `evento_id` (int?), `is_global` (bool)
+- **`SystemUserCreate`**: `username*` (texto), `nome_completo` (texto?), `password*` (texto), `role` (admin/operador?), `is_global` (bool)
+- **`SystemUserResponse`**: `username*` (texto), `id*` (int), `nome_completo` (texto?), `role*` (admin/operador), `is_active*` (bool), `created_at*` (data-hora), `evento_id` (int?), `is_global` (bool), `tutorial_status` (texto?)
 - **`Token`**: `access_token*` (texto), `token_type*` (texto)
 - **`TopBuyer`**: `customer_id*` (int), `nome*` (texto), `nickname*` (texto), `tipo*` (texto), `num_purchases*` (int), `total_spent*` (núm)
 - **`TopProduct`**: `produto_id*` (int), `nome*` (texto), `valor_unitario*` (núm), `quantidade_vendida*` (int), `numero_vendas*` (int), `receita_total*` (núm)
 - **`TopSeller`**: `user_id*` (int), `username*` (texto), `role*` (texto), `total_vendas*` (int), `total_receita*` (núm)
 - **`TopSellingProduct`**: `produto_id*` (int), `nome*` (texto), `quantity_sold*` (int), `revenue*` (núm), `num_sales*` (int)
+- **`TutorialStatusUpdate`**: `status*` (pendente/pulado/concluido)
 - **`UnifiedAuditLogResponse`**: `id*` (int), `entity_type*` (texto), `entity_id*` (int), `entity_name` (texto?), `action*` (texto), `created_at*` (data-hora), `created_by_id*` (int), `created_by_username` (texto?), `old_values` (objeto?), `new_values` (objeto?), `description` (texto?)
+- **`UsernameCheckResponse`**: `status*` (livre/duplicado/existe), `conta` (ExistingAccount?), `sugestao` (texto?)
 - **`VarianteAdd`**: `nome*` (texto), `estoque` (int?), `valor` (núm?)
 - **`VarianteCreate`**: `nome*` (texto), `estoque` (int?)
 - **`VinculoRequest`**: `pessoa_id` (int?)

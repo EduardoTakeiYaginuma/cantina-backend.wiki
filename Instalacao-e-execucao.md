@@ -25,7 +25,7 @@ Todas opcionais; podem ir num arquivo `.env`.
 | `IDLE_TIMEOUT_MINUTES` | `10` | Minutos sem uso até a sessão expirar |
 | `BACKUP_DIR` | `./backups` | Pasta dos backups |
 | `FRONTEND_PORT` | `8080` | Porta do front mostrada em Configurações > Rede |
-| `LOCAL_HOSTNAME_ENABLED` | `true` | Anunciar `http://cantina.local` (mDNS). No Docker use `false` |
+| `LOCAL_HOSTNAME_ENABLED` | `true` | Anunciar `http://cantina.local` (mDNS). No Docker, exige o modo host |
 | `HOST`, `PORT` | `0.0.0.0`, `8000` | Só ao rodar com `python main.py` |
 
 ## Docker
@@ -39,8 +39,7 @@ services:
     build:
       context: ./cantina-backend
     container_name: cantina-backend
-    ports:
-      - "8000:8000"
+    network_mode: host   # usa a rede do computador; a API responde na porta 8000
     volumes:
       - ./cantina-backend/data:/app/data
       - ./cantina-backend/backups:/app/backups
@@ -48,7 +47,7 @@ services:
       - PYTHONUNBUFFERED=1
       - TZ=America/Sao_Paulo
       - FRONTEND_PORT=80
-      - LOCAL_HOSTNAME_ENABLED=false
+      - LOCAL_HOSTNAME_ENABLED=true
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -68,6 +67,8 @@ services:
 docker compose build   # gera as imagens a partir do código local
 docker compose up -d   # sistema em http://localhost (API em :8000)
 ```
+
+O backend usa `network_mode: host` para enxergar o IP real da máquina e anunciar o nome `.local`. Isso vale para servidor Linux; no Docker Desktop (Windows/Mac) é preciso ativar o modo host nas configurações dele.
 
 Os dados ficam fora do container, em `cantina-backend/data/` e `cantina-backend/backups/`. As imagens publicadas no Docker Hub podem estar atrás do código: use `docker compose build` para ter as mudanças mais recentes.
 
@@ -92,7 +93,7 @@ O seed cria um evento com 2 semanas, 11 clientes, 11 produtos (um com sabores, u
 .venv\Scripts\python.exe -c "import main; from fastapi.routing import APIRoute; print(sum(len(r.methods) for r in main.app.routes if isinstance(r, APIRoute)))"
 ```
 
-Deve imprimir `164` (em 14/11/2026).
+Deve imprimir `170` (em 29/11/2026).
 
 
 Veja também: [Referência da API](Referencia-da-API) · [Instalação e execução](Instalacao-e-execucao) · [Arquitetura](Arquitetura)

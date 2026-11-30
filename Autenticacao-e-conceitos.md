@@ -30,7 +30,7 @@ curl http://localhost:8000/api/v1/produtos -H "Authorization: Bearer <token>"
 
 **Evento ativo.** Tudo acontece dentro de um evento (um acampamento, uma temporada). Só um evento fica ativo por vez. Clientes, produtos, grupos de sabores, vendas, vendas avulsas, reposições, contagens, baixas, movimentações de saldo, cobranças Pix, lotes de importação e logs de auditoria carregam um `evento_id`, e **toda consulta da API só enxerga os registros do evento ativo** (filtro automático em `app/core/event_scope.py`); todo registro novo é gravado no evento ativo. Trocar o evento ativo "troca o banco inteiro" do ponto de vista das telas. Sem nenhum evento ativo, o front só libera Configurações > Evento. As rotas de `/relatorios` aceitam `evento_id` para olhar eventos anteriores.
 
-**Perfis por evento.** Um usuário pode ser **global** (`evento_id` vazio, entra em qualquer evento) ou preso a um evento. Perfil de outro evento não consegue logar enquanto o evento dele não for o ativo (403). O `admin` padrão é global. O username é único no sistema todo.
+**Perfis por evento.** Um usuário pode ser **global** (`evento_id` vazio, entra em qualquer evento) ou preso a um evento. Perfil de outro evento não consegue logar enquanto o evento dele não for o ativo (403). O `admin` padrão é global. O username é único no sistema todo. Ao criar um perfil com um nome que já existe em outro evento, ou que está desativado, dá para **religar** a conta antiga ao evento ativo em vez de criar outra. O perfil guarda também o **nome completo**.
 
 **Tipo do evento.** `acampamento` (padrão) ou `generico`. Muda a regra de saldo negativo (abaixo).
 
@@ -56,7 +56,7 @@ O campo `allow_negative_balance` da resposta do cliente já traz essa regra calc
 
 **Pessoa.** Para reconhecer a mesma pessoa em eventos diferentes, cada cliente aponta para uma "pessoa" (`pessoa_id`). É o que alimenta "Outros eventos" no detalhe do cliente.
 
-**Auditoria.** Criação, edição, ativação/desativação, mudança de preço, reposição, crédito/débito de saldo, venda e troca de senha geram log com quem fez e os valores antes/depois.
+**Auditoria.** Criação, edição, ativação/desativação, mudança de preço, contagem e baixa de estoque, venda a cliente (e o cancelamento) e troca de senha geram log com quem fez e os valores antes/depois. Reposição, crédito/débito de saldo e venda avulsa ficam nas próprias tabelas, com autor e data, sem log de auditoria.
 
 
 
